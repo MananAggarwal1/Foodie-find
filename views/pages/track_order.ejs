@@ -1,0 +1,233 @@
+<%- include('../partials/header') %>
+<!-- Add Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<%- include('../partials/customer_header') %>
+
+<div class="container">
+    <div class="order-tracking-container">
+        <h1>Track Your Order</h1>
+        
+        <% if (order) { %>
+            <div class="order-details">
+                <div class="order-header">
+                    <div>
+                        <h2>Order #<%= order.orderNumber %></h2>
+                        <p class="order-date">Placed on <%= new Date(order.createdAt).toLocaleDateString() %> at <%= new Date(order.createdAt).toLocaleTimeString() %></p>
+                    </div>
+                    <div class="order-status <%= order.status.toLowerCase() === 'completed' ? 'out_for_delivery' : order.status.toLowerCase() %>">
+                        <span class="status-badge"><%= order.status.toLowerCase() === 'completed' ? 'Out for Delivery' : order.status.charAt(0).toUpperCase() + order.status.slice(1) %></span>
+                    </div>
+                </div>
+                
+                <div class="order-progress">
+                    <div class="progress-track">
+                        <% 
+                        // Convert 'completed' status to 'out_for_delivery' for progress tracking
+                        const trackingStatus = order.status.toLowerCase() === 'completed' ? 'out_for_delivery' : order.status.toLowerCase();
+                        %>
+                        <div class="progress-step <%= ['new', 'preparing', 'ready', 'out_for_delivery', 'delivered'].indexOf(trackingStatus) >= 0 ? 'active' : '' %>">
+                            <div class="step-icon">
+                                <i class="fas fa-clipboard-check"></i>
+                            </div>
+                            <p>Order Received</p>
+                        </div>
+                        <div class="progress-step <%= ['preparing', 'ready', 'out_for_delivery', 'delivered'].indexOf(trackingStatus) >= 0 ? 'active' : '' %>">
+                            <div class="step-icon">
+                                <i class="fas fa-utensils"></i>
+                            </div>
+                            <p>Preparing</p>
+                        </div>
+                        <div class="progress-step <%= ['ready', 'out_for_delivery', 'delivered'].indexOf(trackingStatus) >= 0 ? 'active' : '' %>">
+                            <div class="step-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <p>Ready</p>
+                        </div>
+                        <div class="progress-step <%= ['out_for_delivery', 'delivered'].indexOf(trackingStatus) >= 0 ? 'active' : '' %>">
+                            <div class="step-icon">
+                                <i class="fas fa-motorcycle"></i>
+                            </div>
+                            <p>Out for Delivery</p>
+                        </div>
+                        <div class="progress-step <%= ['delivered'].indexOf(trackingStatus) >= 0 ? 'active' : '' %>">
+                            <div class="step-icon">
+                                <i class="fas fa-home"></i>
+                            </div>
+                            <p>Delivered</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="order-sections">
+                    <div class="order-section">
+                        <h3>Items</h3>
+                        <div class="order-items">
+                            <% order.items.forEach(item => { %>
+                                <div class="order-item">
+                                    <div class="item-details">
+                                        <h4><%= item.name %></h4>
+                                        <p class="item-quantity">Qty: <%= item.quantity %></p>
+                                    </div>
+                                    <p class="item-price">₹<%= item.price.toFixed(2) %></p>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </div>
+                    
+                    <div class="order-section">
+                        <h3>Delivery Address</h3>
+                        <div class="delivery-address">
+                            <p class="address-type"><%= order.deliveryAddress.type %></p>
+                            <p><%= order.deliveryAddress.line1 %></p>
+                            <p><%= order.deliveryAddress.line2 %></p>
+                        </div>
+                    </div>
+                    
+                    <div class="order-section payment-section">
+                        <h3>Payment Details</h3>
+                        <div class="payment-details">
+                            <!-- Payment Method -->
+                            <div class="payment-row highlight">
+                                <span class="label">Payment Method</span>
+                                <% if (order.paymentMethod === 'razorpay') { %>
+                                    <span class="payment-method online">
+                                        <i class="fas fa-credit-card"></i> Online Payment (Razorpay)
+                                    </span>
+                                <% } else { %>
+                                    <span class="payment-method cod">
+                                        <i class="fas fa-money-bill-wave"></i> Cash on Delivery
+                                    </span>
+                                <% } %>
+                            </div>
+                            
+                            <!-- Payment Status -->
+                            <div class="payment-row highlight status-row">
+                                <span class="label">Payment Status</span>
+                                <% if (order.paymentMethod === 'razorpay') { %>
+                                    <span class="payment-status <%= order.paymentStatus %>">
+                                        <% if (order.paymentStatus === 'paid') { %>
+                                            <i class="fas fa-check-circle"></i> Paid
+                                        <% } else { %>
+                                            <i class="fas fa-clock"></i> Pending
+                                        <% } %>
+                                    </span>
+                                <% } else { /* COD */ %>
+                                    <span class="payment-status <%= order.status === 'delivered' ? 'paid' : 'pending' %>">
+                                        <% if (order.status === 'delivered') { %>
+                                            <i class="fas fa-check-circle"></i> Paid on Delivery
+                                        <% } else { %>
+                                            <i class="fas fa-clock"></i> Pay on Delivery
+                                        <% } %>
+                                    </span>
+                                <% } %>
+                            </div>
+                            
+                            <!-- Payment Amount -->
+                            <div class="payment-row">
+                                <span class="label">Amount Paid</span>
+                                <span class="payment-amount">
+                                    <% if (order.paymentStatus === 'paid' || (order.paymentMethod === 'cod' && order.status === 'delivered')) { %>
+                                        <span class="amount-paid">₹<%= order.grandTotal.toFixed(2) %></span>
+                                    <% } else { %>
+                                        <span class="amount-pending">Pending</span>
+                                    <% } %>
+                                </span>
+                            </div>
+                            
+                            <!-- Payment Date (for all payment methods) -->
+                            <div class="payment-row">
+                                <span class="label">Payment Date</span>
+                                <span>
+                                    <% 
+                                    // Use dedicated paymentDate field if available, otherwise fallback
+                                    let paymentDate;
+                                    try {
+                                        if (order.paymentDate && new Date(order.paymentDate).toString() !== 'Invalid Date') {
+                                            // Use the dedicated payment date field
+                                            paymentDate = new Date(order.paymentDate).toLocaleDateString();
+                                        } else if (order.paymentStatus === 'paid') {
+                                            // If payment is paid but no date, use updated date
+                                            paymentDate = new Date(order.updatedAt).toLocaleDateString();
+                                            if (paymentDate === 'Invalid Date') {
+                                                paymentDate = new Date(order.createdAt).toLocaleDateString();
+                                            }
+                                        } else if (order.paymentMethod === 'cod') {
+                                            if (order.status === 'delivered') {
+                                                // For delivered COD orders, just show the date
+                                                paymentDate = new Date(order.createdAt).toLocaleDateString();
+                                            } else {
+                                                // For pending COD orders
+                                                paymentDate = 'Pending';
+                                            }
+                                        } else {
+                                            // For other pending payments
+                                            paymentDate = 'Pending';
+                                        }
+                                    } catch (e) {
+                                        // If all fails, use current date
+                                        paymentDate = new Date().toLocaleDateString();
+                                    }
+                                    %>
+                                    <% if (paymentDate === 'Pending') { %>
+                                        <span class="amount-pending"><%= paymentDate %></span>
+                                    <% } else { %>
+                                        <%= paymentDate %>
+                                    <% } %>
+                                </span>
+                            </div>
+                            
+                            <!-- Online Payment Details -->
+                            <% if (order.paymentMethod === 'razorpay') { %>
+                                
+                                <% if (order.razorpayPaymentId) { %>
+                                    <div class="payment-row">
+                                        <span class="label">Transaction ID</span>
+                                        <span class="transaction-id"><%= order.razorpayPaymentId %></span>
+                                    </div>
+                                <% } %>
+                            <% } %>
+                            
+                            <!-- COD Note -->
+                            <% if (order.paymentMethod === 'cod' && order.status !== 'delivered' && order.status !== 'cancelled') { %>
+                                <div class="payment-note">
+                                    <p><i class="fas fa-info-circle"></i> Please keep exact change ready for the delivery person.</p>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="order-summary">
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <span>₹<%= order.total.toFixed(2) %></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery Fee</span>
+                        <span>₹<%= order.deliveryFee.toFixed(2) %></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tax</span>
+                        <span>₹<%= order.tax.toFixed(2) %></span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total</span>
+                        <span>₹<%= order.grandTotal.toFixed(2) %></span>
+                    </div>
+                </div>
+                
+                <div class="order-actions">
+                    <a href="/dashboard" class="btn secondary-btn">View All Orders</a>
+                    <a href="/home" class="btn primary-btn">Order More Food</a>
+                </div>
+            </div>
+        <% } else { %>
+            <div class="no-order">
+                <p>Order not found. Please check your order number.</p>
+                <a href="/dashboard" class="btn primary-btn">View Your Orders</a>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

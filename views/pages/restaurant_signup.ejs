@@ -1,0 +1,30 @@
+<%- include('../partials/header', { title: title }) %>
+
+<body class="auth-page-body">
+    <div class="auth-container">
+        <a href="/" class="logo">FoodieFind</a>
+        <h2>Become a Partner</h2>
+        <p>Join our network of top-rated restaurants.</p>
+
+        <form action="/restaurant_signup" method="POST">
+            <div class="form-group">
+                <label for="restaurantName">Restaurant Name</label>
+                <input type="text" id="restaurantName" name="restaurantName" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Business Email</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button type="submit" class="auth-button">Register Restaurant</button>
+        </form>
+        <div class="auth-links">
+            <span>Already a partner? <a href="/restaurant_login">Log In Here</a></span>
+        </div>
+    </div>
+</body>
+</html>
+

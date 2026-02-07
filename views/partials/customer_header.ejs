@@ -1,0 +1,18 @@
+<header class="customer-header">
+    <a href="/home" class="logo">FoodieFind</a>
+    <nav>
+        <ul class="nav-links">
+            <li><a href="/dashboard">My Account</a></li>
+            <li>
+                <a href="/cart" class="cart-button">
+                    Cart 
+                    <span class="cart-item-count">
+                        <%= locals.cart && cart.items ? Object.values(cart.items).reduce((sum, item) => sum + item.quantity, 0) : 0 %>
+                    </span>
+                </a>
+            </li>
+            <li><a href="/logout">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+

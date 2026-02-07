@@ -1,0 +1,190 @@
+<%- include('../partials/header', { title: title }) %>
+
+<header class="restaurant-header">
+    <nav>
+        <div class="logo">Kitchen HQ</div>
+        <ul class="nav-links">
+            <li><a href="/logout" class="logout-btn">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="admin-grid">
+    <aside class="admin-sidebar">
+        <ul>
+            <li><a href="/restaurant_dashboard">Dashboard</a></li>
+            <li><a href="/restaurant/orders" class="active">Live Orders</a></li>
+            <li><a href="/restaurant/menu-manager">Menu Manager</a></li>
+            <li><a href="/restaurant/profile">Profile</a></li>
+        </ul>
+    </aside>
+    <section class="admin-content">
+        <div class="admin-view active">
+            <h2>Live Orders</h2>
+
+            <div class="order-tabs">
+                <a class="order-tab active" href="#new-orders">New</a>
+                <a class="order-tab" href="#preparing-orders">Preparing</a>
+                <a class="order-tab" href="#completed-orders">Completed</a>
+                <a class="order-tab" href="#delivered-orders">Delivered</a>
+            </div>
+
+            <div id="new-orders" class="order-list active">
+                <h3>New Orders</h3>
+                <% if (newOrders && newOrders.length > 0) { %>
+                    <% newOrders.forEach(order => { %>
+                        <div class="order-card">
+                            <div class="order-header">
+                                <h4>Order #<%= order.orderNumber %></h4>
+                                <span class="order-date"><%= new Date(order.createdAt).toLocaleString() %></span>
+                            </div>
+                            <div class="order-customer">
+                                <p>Customer: <%= order.user ? order.user.name : 'Unknown' %></p>
+                            </div>
+                            <ul class="order-items">
+                                <% order.items.forEach(item => { %>
+                                    <li><%= item.quantity %>x <%= item.name %> - ₹<%= item.price %></li>
+                                <% }) %>
+                            </ul>
+                            <div class="order-total">
+                                <p>Total: ₹<%= order.grandTotal.toFixed(2) %></p>
+                                <p>Payment: <%= order.paymentMethod.toUpperCase() %></p>
+                            </div>
+                            <form action="/restaurant/orders/<%= order._id %>/status" method="POST" style="margin-top:.75rem;">
+                                <input type="hidden" name="status" value="preparing">
+                                <button class="order-action-btn btn-prepare" type="submit">Start Preparing</button>
+                            </form>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p>No new orders currently.</p>
+                <% } %>
+            </div>
+
+            <div id="preparing-orders" class="order-list">
+                <h3>Preparing Orders</h3>
+                <% if (preparingOrders && preparingOrders.length > 0) { %>
+                    <% preparingOrders.forEach(order => { %>
+                        <div class="order-card">
+                            <div class="order-header">
+                                <h4>Order #<%= order.orderNumber %></h4>
+                                <span class="order-date"><%= new Date(order.createdAt).toLocaleString() %></span>
+                            </div>
+                            <div class="order-customer">
+                                <p>Customer: <%= order.user ? order.user.name : 'Unknown' %></p>
+                            </div>
+                            <ul class="order-items">
+                                <% order.items.forEach(item => { %>
+                                    <li><%= item.quantity %>x <%= item.name %> - ₹<%= item.price %></li>
+                                <% }) %>
+                            </ul>
+                            <div class="order-total">
+                                <p>Total: ₹<%= order.grandTotal.toFixed(2) %></p>
+                                <p>Payment: <%= order.paymentMethod.toUpperCase() %></p>
+                            </div>
+                            <form action="/restaurant/orders/<%= order._id %>/status" method="POST" style="margin-top:.75rem;">
+                                <input type="hidden" name="status" value="completed">
+                                <button class="order-action-btn btn-dispatch" type="submit">Mark as Completed</button>
+                            </form>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p>No orders currently being prepared.</p>
+                <% } %>
+            </div>
+
+            <div id="completed-orders" class="order-list">
+                <h3>Completed Orders</h3>
+                <% if (completedOrders && completedOrders.length > 0) { %>
+                    <% completedOrders.forEach(order => { %>
+                        <div class="order-card">
+                            <div class="order-header">
+                                <h4>Order #<%= order.orderNumber %></h4>
+                                <span class="order-date"><%= new Date(order.createdAt).toLocaleString() %></span>
+                            </div>
+                            <div class="order-customer">
+                                <p>Customer: <%= order.user ? order.user.name : 'Unknown' %></p>
+                            </div>
+                            <ul class="order-items">
+                                <% order.items.forEach(item => { %>
+                                    <li><%= item.quantity %>x <%= item.name %> - ₹<%= item.price %></li>
+                                <% }) %>
+                            </ul>
+                            <div class="order-total">
+                                <p>Total: ₹<%= order.grandTotal.toFixed(2) %></p>
+                                <p>Payment: <%= order.paymentMethod.toUpperCase() %></p>
+                            </div>
+                            <form action="/restaurant/orders/<%= order._id %>/status" method="POST" style="margin-top:.75rem;">
+                                <input type="hidden" name="status" value="delivered">
+                                <button class="order-action-btn btn-deliver" type="submit">Mark as Delivered</button>
+                            </form>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p>No completed orders yet.</p>
+                <% } %>
+            </div>
+            
+            <div id="delivered-orders" class="order-list">
+                <h3>Delivered Orders</h3>
+                <% if (deliveredOrders && deliveredOrders.length > 0) { %>
+                    <% deliveredOrders.forEach(order => { %>
+                        <div class="order-card">
+                            <div class="order-header">
+                                <h4>Order #<%= order.orderNumber %></h4>
+                                <span class="order-date"><%= new Date(order.createdAt).toLocaleString() %></span>
+                            </div>
+                            <div class="order-customer">
+                                <p>Customer: <%= order.user ? order.user.name : 'Unknown' %></p>
+                            </div>
+                            <ul class="order-items">
+                                <% order.items.forEach(item => { %>
+                                    <li><%= item.quantity %>x <%= item.name %> - ₹<%= item.price %></li>
+                                <% }) %>
+                            </ul>
+                            <div class="order-total">
+                                <p>Total: ₹<%= order.grandTotal.toFixed(2) %></p>
+                                <p>Payment: <%= order.paymentMethod.toUpperCase() %></p>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p>No delivered orders yet.</p>
+                <% } %>
+            </div>
+        </div>
+    </section>
+</main>
+
+<%- include('../partials/footer') %>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get all tab links and order lists
+        const tabLinks = document.querySelectorAll('.order-tab');
+        const orderLists = document.querySelectorAll('.order-list');
+        
+        // Add click event to each tab
+        tabLinks.forEach(tab => {
+            tab.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class from all tabs and lists
+                tabLinks.forEach(t => t.classList.remove('active'));
+                orderLists.forEach(list => list.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                this.classList.add('active');
+                
+                // Get the target list id from href attribute
+                const targetId = this.getAttribute('href');
+                const targetList = document.querySelector(targetId);
+                
+                // Show the target list
+                if (targetList) {
+                    targetList.classList.add('active');
+                }
+            });
+        });
+    });
+</script>

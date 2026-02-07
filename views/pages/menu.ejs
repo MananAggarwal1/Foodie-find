@@ -1,0 +1,53 @@
+<%- include('../partials/header', { title: title }) %>
+
+<header class="customer-header">
+    <a href="/home" class="logo">FoodieFind</a>
+    <nav>
+        <ul class="nav-links">
+            <li><a href="/dashboard">My Account</a></li>
+            <li><a href="/cart" class="cart-button">Cart <span class="cart-item-count"><%= cart.items ? Object.values(cart.items).reduce((sum, item) => sum + item.quantity, 0) : 0 %></span></a></li>
+            <li><a href="/logout">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="menu-header" data-restaurant-id="<%= restaurant._id %>">
+        <h1><%= restaurant.name %></h1>
+        <p><%= restaurant.cuisine %></p>
+        <div class="menu-header-details">
+            <span>⭐ <%= restaurant.rating %></span>
+            <span>•</span>
+            <span><%= restaurant.deliveryTime %> MINS</span>
+        </div>
+    </div>
+
+    <% restaurant.menu.forEach(category => { %>
+        <div class="menu-category">
+            <h2><%= category.name %></h2>
+            <% category.items.forEach(item => { %>
+                <div class="menu-item">
+                    <div class="menu-item-details">
+                        <span class="<%= item.type === 'veg' ? 'veg-indicator' : 'non-veg-indicator' %>"></span>
+                        <h4><%= item.name %></h4>
+                        <p class="price">₹<%= item.price %></p>
+                        <p class="description"><%= item.description %></p>
+                    </div>
+                    <div class="menu-item-action">
+                        <% if(cart.items && cart.items[item._id.toString()]) { %>
+                            <div class="quantity-control">
+                                <button class="quantity-btn" data-item-id="<%= item._id %>" data-change="-1">-</button>
+                                <span class="quantity"><%= cart.items[item._id.toString()].quantity %></span>
+                                <button class="quantity-btn" data-item-id="<%= item._id %>" data-change="1">+</button>
+                            </div>
+                        <% } else { %>
+                            <button class="add-btn" data-item-id="<%= item._id %>" data-restaurant-id="<%= restaurant._id %>">ADD</button>
+                        <% } %>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+    <% }); %>
+</main>
+
+<%- include('../partials/footer') %>

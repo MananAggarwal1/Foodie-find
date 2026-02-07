@@ -1,0 +1,286 @@
+<%- include('../partials/header') %>
+<%- include('../partials/customer_header') %>
+
+<main class="dashboard-grid">
+    <div class="search-container" style="grid-column: 1 / -1; margin-bottom: 1.5rem;">
+        <div class="search-bar" style="position: relative; max-width: 600px; margin: 0 auto; width: 100%;">
+            <input type="text" id="searchInput" placeholder="Search orders, restaurants..." autocomplete="off" style="width: 100%; padding: 0.8rem 1.2rem; font-size: 1rem; border: 1px solid #e9e9eb; border-radius: 8px; outline: none; transition: border-color 0.3s, box-shadow 0.3s; font-family: 'Poppins', sans-serif;">
+            <div id="searchDropdown" style="position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #e9e9eb; border-radius: 0 0 8px 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); max-height: 400px; overflow-y: auto; z-index: 1000; display: none;">
+                <!-- Search results will be populated here -->
+            </div>
+        </div>
+    </div>
+    <aside class="dashboard-sidebar">
+        <h3>My Account</h3>
+        <ul>
+            <li><a data-view="history" class="active">Order History</a></li>
+            <li><a data-view="favorites">Favorite Restaurants</a></li>
+            <li><a data-view="addresses">Manage Addresses</a></li>
+        </ul>
+    </aside>
+    <section class="dashboard-content">
+        <div id="history-view" class="dashboard-view active">
+            <h2>Order History</h2>
+            <p>Check the status of recent orders or re-order your favorites.</p>
+            <% if (orders && orders.length > 0) { %>
+                <div class="order-history-list">
+                    <% orders.forEach(order => { %>
+                        <div class="order-card">
+                            <div class="order-header">
+                                <div>
+                                    <h4>Order #<%= order.orderNumber %></h4>
+                                    <p><%= new Date(order.createdAt).toLocaleDateString() %> • <%= order.restaurant.name %></p>
+                                </div>
+                                <div class="order-status <%= order.status %>">
+                                    <%= order.status.charAt(0).toUpperCase() + order.status.slice(1) %>
+                                </div>
+                            </div>
+                            <div class="order-items">
+                                <% 
+                                // Show first 2 items and a count of remaining items
+                                const displayItems = order.items.slice(0, 2);
+                                const remainingCount = order.items.length - displayItems.length;
+                                %>
+                                <% displayItems.forEach(item => { %>
+                                    <div class="order-item">
+                                        <div class="item-info">
+                                            <span class="item-quantity"><%= item.quantity %>x</span>
+                                            <span class="item-name"><%= item.name %></span>
+                                        </div>
+                                        <span class="item-price">₹<%= (item.price * item.quantity).toFixed(2) %></span>
+                                    </div>
+                                <% }) %>
+                                <% if (remainingCount > 0) { %>
+                                    <div class="more-items">
+                                        <a href="/track-order/<%= order._id %>" class="more-items-link">+ <%= remainingCount %> more item<%= remainingCount > 1 ? 's' : '' %></a>
+                                    </div>
+                                <% } %>
+                            </div>
+                            <div class="order-footer">
+                                <div class="order-total-info">
+                                    <span>Total: ₹<%= order.grandTotal.toFixed(2) %></span>
+                                    <span class="payment-method <%= order.paymentMethod === 'razorpay' ? 'online' : 'cod' %>">
+                                        <% if (order.paymentMethod === 'razorpay') { %>
+                                            ONLINE
+                                            <span class="payment-status <%= order.paymentStatus %>"><%= order.paymentStatus === 'paid' ? '(Paid)' : '(Pending)' %></span>
+                                        <% } else { /* COD */ %>
+                                            COD
+                                            <% if (order.status === 'delivered') { %>
+                                                <span class="payment-status paid">(Paid)</span>
+                                            <% } else { %>
+                                                <span class="payment-status pending">(Pending)</span>
+                                            <% } %>
+                                        <% } %>
+                                    </span>
+                                </div>
+                                <div class="order-actions">
+                                    <a href="/track-order/<%= order._id %>" class="track-btn">Track Order</a>
+                                    <% if (order.status === 'delivered') { %>
+                                        <a href="/menu/<%= order.restaurant._id %>" class="reorder-btn">Reorder</a>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            <% } else { %>
+                <div class="empty-state">
+                    <p>You haven't placed any orders yet.</p>
+                    <a href="/home" class="btn">Browse Restaurants</a>
+                </div>
+            <% } %>
+        </div>
+        <div id="favorites-view" class="dashboard-view">
+             <h2>Favorite Restaurants</h2>
+             <div class="restaurant-grid">
+                <% favoriteRestaurants.forEach(r => { %>
+                    <%- include('../partials/restaurant_card', { r: r }) %>
+                <% }) %>
+             </div>
+        </div>
+        <div id="addresses-view" class="dashboard-view">
+            <h2>Manage Addresses</h2>
+            <p>Add or remove your delivery addresses below.</p>
+            
+            <div class="address-form-container">
+                <h3>Add New Address</h3>
+                <form action="/add-address" method="POST" class="address-form">
+                    <div class="form-group">
+                        <label for="addressType">Address Type</label>
+                        <select id="addressType" name="type" required>
+                            <option value="Home">Home</option>
+                            <option value="Work">Work</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="addressLine1">Address Line 1</label>
+                        <input type="text" id="addressLine1" name="line1" placeholder="House/Flat No., Building Name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="addressLine2">Address Line 2</label>
+                        <input type="text" id="addressLine2" name="line2" placeholder="Street, Area, Landmark" required>
+                    </div>
+                    <button type="submit" class="btn">Add Address</button>
+                </form>
+            </div>
+            
+            <div class="saved-addresses">
+                <h3>Saved Addresses</h3>
+                <% if (user.addresses && user.addresses.length > 0) { %>
+                    <div class="address-list">
+                        <% user.addresses.forEach((address, index) => { %>
+                            <div class="address-card">
+                                <div class="address-type"><%= address.type %></div>
+                                <div class="address-details">
+                                    <p><%= address.line1 %></p>
+                                    <p><%= address.line2 %></p>
+                                </div>
+                                <div class="address-actions">
+                                    <button type="button" class="edit-btn" data-address-id="<%= address._id %>" data-address-type="<%= address.type %>" data-address-line1="<%= address.line1 %>" data-address-line2="<%= address.line2 %>">Edit</button>
+                                    <form action="/delete-address" method="POST">
+                                        <input type="hidden" name="addressId" value="<%= address._id %>">
+                                        <button type="submit" class="delete-btn">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } else { %>
+                    <p>You don't have any saved addresses yet.</p>
+                <% } %>
+            </div>
+        </div>
+    </section>
+</main>
+<!-- Edit Address Modal -->
+<div id="edit-address-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Edit Address</h3>
+            <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form action="/edit-address" method="POST" class="address-form">
+                <input type="hidden" name="addressId" id="edit-address-id">
+                <div class="form-group">
+                    <label for="editAddressType">Address Type</label>
+                    <select id="editAddressType" name="type" required>
+                        <option value="Home">Home</option>
+                        <option value="Work">Work</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editAddressLine1">Address Line 1</label>
+                    <input type="text" id="editAddressLine1" name="line1" placeholder="House/Flat No., Building Name" required>
+                </div>
+                <div class="form-group">
+                    <label for="editAddressLine2">Address Line 2</label>
+                    <input type="text" id="editAddressLine2" name="line2" placeholder="Street, Area, Landmark" required>
+                </div>
+                <button type="submit" class="btn">Update Address</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Modal Styles */
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #eee;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: var(--text-color);
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.close {
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #888;
+}
+
+.close:hover {
+    color: var(--primary-color);
+}
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Edit address functionality
+        const editBtns = document.querySelectorAll('.edit-btn');
+        const editModal = document.getElementById('edit-address-modal');
+        const closeBtn = editModal.querySelector('.close');
+        const editAddressIdInput = document.getElementById('edit-address-id');
+        const editAddressTypeSelect = document.getElementById('editAddressType');
+        const editAddressLine1Input = document.getElementById('editAddressLine1');
+        const editAddressLine2Input = document.getElementById('editAddressLine2');
+        
+        // Add click handler to all edit buttons
+        editBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Fill the form with the address data
+                const addressId = this.getAttribute('data-address-id');
+                const addressType = this.getAttribute('data-address-type');
+                const addressLine1 = this.getAttribute('data-address-line1');
+                const addressLine2 = this.getAttribute('data-address-line2');
+                
+                editAddressIdInput.value = addressId;
+                editAddressTypeSelect.value = addressType;
+                editAddressLine1Input.value = addressLine1;
+                editAddressLine2Input.value = addressLine2;
+                
+                // Show the modal
+                editModal.style.display = 'flex';
+            });
+        });
+        
+        // Close button functionality
+        closeBtn.addEventListener('click', function() {
+            editModal.style.display = 'none';
+        });
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            if (event.target === editModal) {
+                editModal.style.display = 'none';
+            }
+        });
+    });
+</script>
+
+<script src="/js/dashboard.js"></script>
+<%- include('../partials/footer') %>
+

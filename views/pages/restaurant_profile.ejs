@@ -1,0 +1,40 @@
+<%- include('../partials/header', { title: title }) %>
+
+<header class="restaurant-header">
+    <nav>
+        <div class="logo">Kitchen HQ</div>
+        <ul class="nav-links">
+            <li><a href="/logout" class="logout-btn">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="admin-grid">
+    <aside class="admin-sidebar">
+        <ul>
+            <li><a href="/restaurant_dashboard">Dashboard</a></li>
+            <li><a href="/restaurant/orders">Live Orders</a></li>
+            <li><a href="/restaurant/menu-manager">Menu Manager</a></li>
+            <li><a href="/restaurant/profile" class="active">Profile</a></li>
+        </ul>
+    </aside>
+    <section class="admin-content">
+        <div class="admin-view active">
+            <h2>Edit Restaurant Profile</h2>
+            <div style="display:grid; grid-template-columns: 240px 1fr; gap:2rem; align-items:start;">
+                <div>
+                    <img src="<%= restaurant.image %>" alt="Restaurant Image" style="width:100%; border-radius:12px; border:1px solid var(--border-color);">
+                </div>
+                <form action="/restaurant/profile" method="POST" class="menu-manager-form" style="max-width:560px;">
+                    <input type="text" name="name" placeholder="Restaurant Name" value="<%= restaurant.name %>">
+                    <input type="text" name="image" placeholder="Image URL" value="<%= restaurant.image %>">
+                    <input type="text" name="cuisine" placeholder="Cuisine (e.g., Biryani, Hyderabadi)" value="<%= restaurant.cuisine %>">
+                    <input type="text" name="deliveryTime" placeholder="Delivery Time (e.g., 30-35)" value="<%= restaurant.deliveryTime %>">
+                    <button type="submit" class="auth-button">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<%- include('../partials/footer') %>

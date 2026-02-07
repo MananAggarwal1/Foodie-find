@@ -1,0 +1,435 @@
+<%- include('../partials/header', { title: 'Checkout' }) %>
+<%- include('../partials/customer_header') %>
+
+<main class="container">
+    <h1>Payment</h1>
+    <% if (cart && cart.total > 0) { %>
+    <div class="payment-grid">
+        <div class="payment-left-col">
+            <div class="cart-section">
+                <h3>Delivery Address</h3>
+                <div class="address-selection">
+                    <% if (user.addresses && user.addresses.length > 0) { %>
+                        <% user.addresses.forEach((address, index) => { %>
+                            <label class="address-option">
+                                <input type="radio" name="addressId" value="<%= address._id %>" <%= index === 0 ? 'checked' : '' %>>
+                                <div class="address-card">
+                                    <div class="address-type"><%= address.type %></div>
+                                    <div class="address-details">
+                                        <p><%= address.line1 %></p>
+                                        <p><%= address.line2 %></p>
+                                    </div>
+                                </div>
+                            </label>
+                        <% }) %>
+                    <% } else { %>
+                        <p>You don't have any saved addresses. <button type="button" class="text-btn add-address-btn">Add an address</button> to continue.</p>
+                    <% } %>
+                </div>
+                
+                <h3>Choose Payment Method</h3>
+                <div class="payment-options-list" id="payment-options">
+                    <label>
+                        <input type="radio" name="payment-method" value="razorpay" checked>
+                        <img src="https://razorpay.com/assets/razorpay-logo.svg" alt="Razorpay" style="height: 24px; vertical-align: middle;"> Pay Online (Credit/Debit/UPI)
+                    </label>
+                    <div id="razorpay-details" class="payment-details active">
+                        <p>Pay securely with Razorpay. You'll be redirected to the payment gateway after clicking 'Place Order'.</p>
+                    </div>
+                    
+                    <label>
+                        <input type="radio" name="payment-method" value="cod">
+                        Cash on Delivery
+                    </label>
+                    <div id="cod-details" class="payment-details">
+                        <p>You can pay in cash to the delivery agent upon receiving your order.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="order-summary cart-section">
+            <h3>Order Summary</h3>
+            <div class="bill-row">
+                <span>Item Total</span>
+                <span>₹<%= cart.total.toFixed(2) %></span>
+            </div>
+            <div class="bill-row">
+                <span>Delivery Fee</span>
+                <span>₹40.00</span>
+            </div>
+            <div class="bill-row">
+                <span>GST and Charges</span>
+                <span>₹<%= (cart.total * 0.05).toFixed(2) %></span>
+            </div>
+            <div class="bill-total">
+                <span>TO PAY</span>
+                <span id="total-amount">₹<%= (cart.total + 40 + (cart.total * 0.05)).toFixed(2) %></span>
+                <span id="rounded-amount" style="display: none;">₹<%= Math.ceil(cart.total + 40 + (cart.total * 0.05)) %></span>
+            </div>
+            <div id="rounding-message" class="rounding-notice" style="display: none;">
+                <i class="fas fa-info-circle"></i> Amount rounded up for cash payment convenience.
+            </div>
+            <form action="/checkout" method="POST" style="margin-top: 1rem;" id="checkout-form">
+                <input type="hidden" name="paymentMethod" id="selected-payment-method" value="razorpay">
+                <input type="hidden" name="addressId" id="selected-address">
+                <% if (user.addresses && user.addresses.length > 0) { %>
+                    <button type="submit" class="pay-btn">Place Order</button>
+                <% } else { %>
+                    <button type="button" class="pay-btn add-address-btn">Add Address</button>
+                <% } %>
+            </form>
+            
+            <!-- Razorpay Script -->
+            <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+            
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Set initial address value
+                    const addressRadios = document.querySelectorAll('input[name="addressId"]');
+                    if (addressRadios.length > 0) {
+                        document.getElementById('selected-address').value = addressRadios[0].value;
+                    }
+                    
+                    // Update address when selection changes
+                    addressRadios.forEach(radio => {
+                        radio.addEventListener('change', function() {
+                            document.getElementById('selected-address').value = this.value;
+                        });
+                    });
+                    
+                    // Update payment method when selection changes
+                    const paymentRadios = document.querySelectorAll('input[name="payment-method"]');
+                    const totalAmountEl = document.getElementById('total-amount');
+                    const roundedAmountEl = document.getElementById('rounded-amount');
+                    
+                    paymentRadios.forEach(radio => {
+                        radio.addEventListener('change', function() {
+                            document.getElementById('selected-payment-method').value = this.value;
+                            
+                            // Show/hide payment details sections
+                            document.querySelectorAll('.payment-details').forEach(el => {
+                                el.classList.remove('active');
+                            });
+                            
+                            const detailsId = this.value + '-details';
+                            const detailsEl = document.getElementById(detailsId);
+                            if (detailsEl) {
+                                detailsEl.classList.add('active');
+                            }
+                            
+                            // Toggle between regular and rounded amount for COD
+                            const roundingMessageEl = document.getElementById('rounding-message');
+                            if (this.value === 'cod') {
+                                totalAmountEl.style.display = 'none';
+                                roundedAmountEl.style.display = 'inline';
+                                roundingMessageEl.style.display = 'flex';
+                            } else {
+                                totalAmountEl.style.display = 'inline';
+                                roundedAmountEl.style.display = 'none';
+                                roundingMessageEl.style.display = 'none';
+                            }
+                        });
+                    });
+                    
+                    // Handle form submission
+                    const checkoutForm = document.getElementById('checkout-form');
+                    checkoutForm.addEventListener('submit', async function(e) {
+                        const paymentMethod = document.getElementById('selected-payment-method').value;
+                        
+                        // Only intercept if Razorpay is selected
+                        if (paymentMethod === 'razorpay') {
+                            e.preventDefault();
+                            
+                            // Get the total amount
+                            const totalAmount = parseFloat('<%= (cart.total + 40 + (cart.total * 0.05)).toFixed(2) %>');
+                            console.log('Total amount:', totalAmount);
+                            
+                            const addressId = document.getElementById('selected-address').value;
+                            
+                            if (!addressId) {
+                                alert('Please select a delivery address');
+                                return;
+                            }
+                            
+                            try {
+                                // Create a Razorpay order
+                                console.log('Creating payment for amount:', totalAmount);
+                                
+                                const response = await fetch('/create-payment', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        amount: totalAmount,
+                                        orderId: 'temp-' + Date.now() // This will be replaced with actual order ID
+                                    })
+                                });
+                                
+                                if (!response.ok) {
+                                    const errorData = await response.json();
+                                    throw new Error(errorData.error || 'Server error');
+                                }
+                                
+                                const orderData = await response.json();
+                                console.log('Order created:', orderData);
+                                
+                                if (!orderData.id) {
+                                    throw new Error('Failed to create payment order - missing order ID');
+                                }
+                                
+                                // Initialize Razorpay checkout
+                                const options = {
+                                    key: '<%= process.env.RAZORPAY_KEY_ID %>', // Your Razorpay Key ID
+                                    amount: orderData.amount,
+                                    currency: orderData.currency,
+                                    name: 'Foodie Find',
+                                    description: 'Food Order Payment',
+                                    order_id: orderData.id,
+                                    handler: function(response) {
+                                        // Show loading overlay
+                                        const loadingOverlay = document.createElement('div');
+                                        loadingOverlay.style.position = 'fixed';
+                                        loadingOverlay.style.top = '0';
+                                        loadingOverlay.style.left = '0';
+                                        loadingOverlay.style.width = '100%';
+                                        loadingOverlay.style.height = '100%';
+                                        loadingOverlay.style.backgroundColor = 'rgba(255, 255, 255, 0.8)';
+                                        loadingOverlay.style.display = 'flex';
+                                        loadingOverlay.style.alignItems = 'center';
+                                        loadingOverlay.style.justifyContent = 'center';
+                                        loadingOverlay.style.zIndex = '9999';
+                                        
+                                        const loadingMessage = document.createElement('div');
+                                        loadingMessage.innerHTML = `
+                                            <div style="text-align: center;">
+                                                <div style="width: 50px; height: 50px; border: 5px solid #f3f3f3; border-top: 5px solid #fc8019; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+                                                <p style="margin-top: 20px; font-weight: 600; color: #333;">Processing your payment...</p>
+                                                <p style="color: #666;">Please don't close this window.</p>
+                                            </div>
+                                        `;
+                                        loadingOverlay.appendChild(loadingMessage);
+                                        document.body.appendChild(loadingOverlay);
+                                        
+                                        // Add animation style
+                                        const style = document.createElement('style');
+                                        style.innerHTML = `
+                                            @keyframes spin {
+                                                0% { transform: rotate(0deg); }
+                                                100% { transform: rotate(360deg); }
+                                            }
+                                        `;
+                                        document.head.appendChild(style);
+                                        
+                                        // On successful payment, submit the form with payment details
+                                        const paymentForm = document.createElement('form');
+                                        paymentForm.method = 'POST';
+                                        paymentForm.action = '/checkout';
+                                        
+                                        // Add payment method
+                                        const paymentMethodInput = document.createElement('input');
+                                        paymentMethodInput.type = 'hidden';
+                                        paymentMethodInput.name = 'paymentMethod';
+                                        paymentMethodInput.value = 'razorpay';
+                                        paymentForm.appendChild(paymentMethodInput);
+                                        
+                                        // Add address ID
+                                        const addressInput = document.createElement('input');
+                                        addressInput.type = 'hidden';
+                                        addressInput.name = 'addressId';
+                                        addressInput.value = addressId;
+                                        paymentForm.appendChild(addressInput);
+                                        
+                                        // Add Razorpay payment details
+                                        const paymentIdInput = document.createElement('input');
+                                        paymentIdInput.type = 'hidden';
+                                        paymentIdInput.name = 'razorpay_payment_id';
+                                        paymentIdInput.value = response.razorpay_payment_id;
+                                        paymentForm.appendChild(paymentIdInput);
+                                        
+                                        const orderIdInput = document.createElement('input');
+                                        orderIdInput.type = 'hidden';
+                                        orderIdInput.name = 'razorpay_order_id';
+                                        orderIdInput.value = response.razorpay_order_id;
+                                        paymentForm.appendChild(orderIdInput);
+                                        
+                                        const signatureInput = document.createElement('input');
+                                        signatureInput.type = 'hidden';
+                                        signatureInput.name = 'razorpay_signature';
+                                        signatureInput.value = response.razorpay_signature;
+                                        paymentForm.appendChild(signatureInput);
+                                        
+                                        // Submit the form
+                                        document.body.appendChild(paymentForm);
+                                        paymentForm.submit();
+                                    },
+                                    prefill: {
+                                        name: '<%= user.name %>',
+                                        email: '<%= user.email %>'
+                                    },
+                                    theme: {
+                                        color: '#fc8019'
+                                    }
+                                };
+                                
+                                const razorpayInstance = new Razorpay(options);
+                                razorpayInstance.open();
+                                
+                            } catch (error) {
+                                console.error('Payment error:', error);
+                                console.error('Error details:', error.message);
+                                
+                                // Show a more detailed error message
+                                const errorMessage = error.message || 'Unknown error';
+                                alert(`Payment initialization failed: ${errorMessage}. Please try again.`);
+                                
+                                // You might want to log this error to your server for debugging
+                                try {
+                                    fetch('/log-payment-error', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json'
+                                        },
+                                        body: JSON.stringify({ error: errorMessage })
+                                    }).catch(e => console.error('Failed to log error:', e));
+                                } catch (e) {
+                                    console.error('Error logging failed:', e);
+                                }
+                            }
+                        }
+                    });
+                });
+            </script>
+        </div>
+    </div>
+    <% } else { %>
+        <p>Your cart is empty.</p>
+    <% } %>
+</main>
+
+<!-- Address Modal -->
+<div id="address-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Add New Address</h3>
+            <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form action="/add-address-checkout" method="POST" class="address-form">
+                <div class="form-group">
+                    <label for="addressType">Address Type</label>
+                    <select id="addressType" name="type" required>
+                        <option value="Home">Home</option>
+                        <option value="Work">Work</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="addressLine1">Address Line 1</label>
+                    <input type="text" id="addressLine1" name="line1" placeholder="House/Flat No., Building Name" required>
+                </div>
+                <div class="form-group">
+                    <label for="addressLine2">Address Line 2</label>
+                    <input type="text" id="addressLine2" name="line2" placeholder="Street, Area, Landmark" required>
+                </div>
+                <button type="submit" class="btn">Save Address</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Modal Styles */
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background-color: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid #eee;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: var(--text-color);
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.close {
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #888;
+}
+
+.close:hover {
+    color: var(--primary-color);
+}
+
+.text-btn {
+    background: none;
+    border: none;
+    color: var(--primary-color);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    font-size: 1rem;
+}
+
+.text-btn:hover {
+    color: var(--primary-dark-color);
+}
+</style>
+
+<script>
+    // Address modal functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const addAddressBtns = document.querySelectorAll('.add-address-btn');
+        const addressModal = document.getElementById('address-modal');
+        const closeBtn = addressModal.querySelector('.close');
+        
+        // Add click handler to all address buttons
+        addAddressBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                addressModal.style.display = 'flex';
+            });
+        });
+        
+        closeBtn.addEventListener('click', function() {
+            addressModal.style.display = 'none';
+        });
+        
+        window.addEventListener('click', function(event) {
+            if (event.target === addressModal) {
+                addressModal.style.display = 'none';
+            }
+        });
+    });
+</script>
+
+<%- include('../partials/footer') %>

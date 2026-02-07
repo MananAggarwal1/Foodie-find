@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<%- include('../partials/customer_header') %>
+
+<main>
+    <% if (query && query.payment === 'success') { %>
+    <div class="alert alert-success">
+        <p>Payment successful! Your order has been placed.</p>
+    </div>
+    <% } %>
+    <% if (query && query.order === 'success') { %>
+    <div class="alert alert-success">
+        <p>Your order has been placed successfully!</p>
+    </div>
+    <% } %>
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Delicious Food, Delivered Fast</h1>
+            <p>Order from the best local restaurants with easy, on-demand delivery.</p>
+            <div class="search-bar"><input type="text" placeholder="Enter your delivery location"><button>Find Food</button></div>
+        </div>
+    </section>
+    <section class="restaurants-section">
+        <h2>Restaurants in Patiala</h2>
+        <div class="restaurant-grid">
+            <% restaurants.forEach(r => { %>
+                <%- include('../partials/restaurant_card', { r: r }) %>
+            <% }) %>
+        </div>
+    </section>
+</main>
+<%- include('../partials/footer') %>
+

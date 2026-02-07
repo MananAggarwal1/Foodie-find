@@ -1,0 +1,57 @@
+<%- include('../partials/header', { title: title }) %>
+<%- include('../partials/customer_header') %>
+
+<main class="container">
+    <% if (!cart || Object.keys(cart.items).length === 0) { %>
+        <div class="cart-section" style="text-align: center; padding: 4rem 1rem;">
+            <h2>Your cart is empty</h2>
+            <p style="margin: 1rem 0;">Looks like you haven't added anything to your cart yet.</p>
+            <a href="/home" class="checkout-btn" style="background-color: var(--primary-color); display: inline-block; width: auto; padding: 0.8rem 1.5rem;">See Restaurants</a>
+        </div>
+    <% } else { %>
+        <h1>Your Cart from <%= cart.restaurantName %></h1>
+        <div class="cart-grid">
+            <div class="cart-section">
+                <% Object.values(cart.items).forEach(item => { %>
+                    <div class="menu-item">
+                        <div class="menu-item-details">
+                             <span class="veg-indicator"></span>
+                             <h4><%= item.name %></h4>
+                             <p class="price">₹<%= item.price %></p>
+                        </div>
+                        <div class="menu-item-action">
+                            <div class="quantity-selector" style="border: 1px solid var(--border-color); border-radius: 8px;">
+                                <button class="quantity-btn" data-change="-1" data-item-id="<%= item.id %>">-</button>
+                                <span class="item-quantity"><%= item.quantity %></span>
+                                <button class="quantity-btn" data-change="1" data-item-id="<%= item.id %>">+</button>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+            <div class="cart-section cart-bill">
+                <h3>Bill Details</h3>
+                <div class="bill-row">
+                    <span>Item Total</span>
+                    <span>₹<%= cart.total.toFixed(2) %></span>
+                </div>
+                 <div class="bill-row">
+                    <span>Delivery Fee</span>
+                    <span>₹40.00</span>
+                </div>
+                 <div class="bill-row">
+                    <span>GST and Charges</span>
+                    <span>₹<%= (cart.total * 0.05).toFixed(2) %></span>
+                </div>
+                <div class="bill-total">
+                    <span>TO PAY</span>
+                    <span>₹<%= (cart.total + 40 + (cart.total * 0.05)).toFixed(2) %></span>
+                </div>
+                <a href="/checkout" class="checkout-btn">Proceed to Checkout</a>
+            </div>
+        </div>
+    <% } %>
+</main>
+
+<%- include('../partials/footer') %>
+

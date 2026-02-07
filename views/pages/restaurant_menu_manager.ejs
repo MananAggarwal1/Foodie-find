@@ -1,0 +1,63 @@
+<%- include('../partials/header', { title: title }) %>
+
+<header class="restaurant-header">
+    <nav>
+        <div class="logo">Kitchen HQ</div>
+        <ul class="nav-links">
+            <li><a href="/logout" class="logout-btn">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="admin-grid">
+    <aside class="admin-sidebar">
+        <ul>
+            <li><a href="/restaurant_dashboard">Dashboard</a></li>
+            <li><a href="/restaurant/orders">Live Orders</a></li>
+            <li><a href="/restaurant/menu-manager" class="active">Menu Manager</a></li>
+            <li><a href="/restaurant/profile">Profile</a></li>
+        </ul>
+    </aside>
+    <section class="admin-content">
+        <div class="admin-view active">
+            <h2>Your Delicious Menu</h2>
+            <hr style="margin: 1rem 0;">
+            <h3>Add a New Dish</h3>
+            <form action="/restaurant/menu/simple-item" method="POST" style="margin-bottom: 2rem;" class="menu-manager-form">
+                <input type="text" name="name" placeholder="Dish Name" required>
+                <input type="number" name="price" placeholder="Price (₹)" min="0" step="1" required>
+                <input type="text" name="categoryName" placeholder="Category (e.g., Recommended, Biryani)" required>
+                <select name="type" required>
+                    <option value="veg">Veg</option>
+                    <option value="non-veg">Non-Veg</option>
+                </select>
+                <textarea name="description" rows="3" placeholder="Short description about this dish"></textarea>
+                <button type="submit" class="auth-button">Add to Menu</button>
+            </form>
+            <div>
+                <% if (restaurant.menu && restaurant.menu.length) { %>
+                    <% restaurant.menu.forEach(category => { %>
+                        <h4><%= category.name %></h4>
+                        <ul class="menu-items-list">
+                            <% category.items.forEach(item => { %>
+                                <li>
+                                    <strong><%= item.name %></strong> - ₹<%= item.price %>
+                                    <% if (item.description) { %>
+                                        <div style="color: var(--text-light-color); font-size:.9rem; margin:.25rem 0 .5rem;"> <%= item.description %> </div>
+                                    <% } %>
+                                    <form action="/restaurant/menu/simple-item/<%= item._id %>/delete" method="POST" style="display:inline; margin-left:.5rem;">
+                                        <button type="submit" class="auth-button" style="background: var(--danger-color);">Delete</button>
+                                    </form>
+                                </li>
+                            <% }) %>
+                        </ul>
+                    <% }) %>
+                <% } else { %>
+                    <p>No menu items yet.</p>
+                <% } %>
+            </div>
+        </div>
+    </section>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,141 @@
+<%- include('../partials/header', { title: 'Razorpay Test' }) %>
+
+<div class="container" style="padding: 2rem;">
+    <h1>Razorpay Integration Test</h1>
+    
+    <div id="test-results" class="alert" style="display: none; margin: 1rem 0; padding: 1rem; border-radius: 8px;">
+        Loading...
+    </div>
+    
+    <div class="card" style="margin: 2rem 0; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <h2>1. Test API Credentials</h2>
+        <p>Click the button below to test if your Razorpay API credentials are working correctly.</p>
+        <button id="test-api" class="btn" style="background-color: #fc8019; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer;">
+            Test API Connection
+        </button>
+    </div>
+    
+    <div class="card" style="margin: 2rem 0; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <h2>2. Test Payment Flow</h2>
+        <p>This will test the complete payment flow with a minimal amount (₹1).</p>
+        <button id="test-payment" class="btn" style="background-color: #fc8019; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer;">
+            Test Payment (₹1)
+        </button>
+    </div>
+    
+    <div class="card" style="margin: 2rem 0; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <h2>3. Razorpay Configuration</h2>
+        <p>Your current Razorpay configuration:</p>
+        <div style="background-color: #f7f7f7; padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+            <p><strong>Key ID:</strong> <%= keyId %></p>
+            <p><strong>Mode:</strong> <%= keyId && keyId.startsWith('rzp_test_') ? 'Test' : 'Live' %></p>
+            <p><strong>Status:</strong> <span style="color: green;">✓ Working</span></p>
+        </div>
+        <p style="margin-top: 1rem;">
+            <strong>Note:</strong> For testing, use these card details:
+        </p>
+        <ul style="margin-top: 0.5rem;">
+            <li>Card Number: 4111 1111 1111 1111</li>
+            <li>Expiry: Any future date</li>
+            <li>CVV: Any 3 digits</li>
+            <li>Name: Any name</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const testApiBtn = document.getElementById('test-api');
+    const testPaymentBtn = document.getElementById('test-payment');
+    const resultsDiv = document.getElementById('test-results');
+    
+    // Test API Connection
+    testApiBtn.addEventListener('click', async function() {
+        resultsDiv.style.display = 'block';
+        resultsDiv.className = 'alert';
+        resultsDiv.textContent = 'Testing API connection...';
+        
+        try {
+            const response = await fetch('/test-razorpay');
+            const data = await response.json();
+            
+            if (data.success) {
+                resultsDiv.className = 'alert alert-success';
+                resultsDiv.textContent = '✅ ' + data.message;
+            } else {
+                resultsDiv.className = 'alert alert-error';
+                resultsDiv.textContent = '❌ API Test Failed: ' + data.error;
+            }
+        } catch (error) {
+            resultsDiv.className = 'alert alert-error';
+            resultsDiv.textContent = '❌ Error testing API: ' + error.message;
+        }
+    });
+    
+    // Test Payment Flow
+    testPaymentBtn.addEventListener('click', async function() {
+        resultsDiv.style.display = 'block';
+        resultsDiv.className = 'alert';
+        resultsDiv.textContent = 'Creating test payment...';
+        
+        try {
+            // Create a test order
+            const orderResponse = await fetch('/create-payment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    amount: 1, // ₹1 (minimum amount)
+                    orderId: 'test-' + Date.now()
+                })
+            });
+            
+            if (!orderResponse.ok) {
+                const errorData = await orderResponse.json();
+                throw new Error(errorData.error || 'Failed to create order');
+            }
+            
+            const orderData = await orderResponse.json();
+            
+            // Initialize Razorpay checkout
+            const options = {
+                key: '<%= keyId %>',
+                amount: orderData.amount,
+                currency: orderData.currency,
+                name: 'Foodie Find',
+                description: 'Test Payment',
+                order_id: orderData.id,
+                handler: function(response) {
+                    resultsDiv.className = 'alert alert-success';
+                    resultsDiv.innerHTML = '✅ Payment successful!<br>Payment ID: ' + response.razorpay_payment_id;
+                },
+                prefill: {
+                    name: 'Test User',
+                    email: 'test@example.com'
+                },
+                theme: {
+                    color: '#fc8019'
+                }
+            };
+            
+            const razorpayInstance = new Razorpay(options);
+            razorpayInstance.on('payment.failed', function(response) {
+                resultsDiv.className = 'alert alert-error';
+                resultsDiv.innerHTML = '❌ Payment failed!<br>Error: ' + response.error.description;
+            });
+            
+            razorpayInstance.open();
+            
+        } catch (error) {
+            resultsDiv.className = 'alert alert-error';
+            resultsDiv.textContent = '❌ Error: ' + error.message;
+        }
+    });
+});
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,57 @@
+<%- include('../partials/header') %>
+
+<header class="restaurant-header">
+    <nav>
+        <div class="logo">Kitchen HQ</div>
+        <ul class="nav-links">
+            <li><a href="/logout" class="logout-btn">Logout</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="admin-grid">
+    <aside class="admin-sidebar">
+        <!-- <h3><%= name %></h3> -->
+        <p class="sidebar-subtitle">Patiala, Punjab</p>
+        <ul>
+            <li><a href="/restaurant_dashboard" class="<%= activePage === 'dashboard' ? 'active' : '' %>">Dashboard</a></li>
+            <li><a href="/restaurant/orders" class="<%= activePage === 'orders' ? 'active' : '' %>">Live Orders</a></li>
+            <li><a href="/restaurant/menu-manager" class="<%= activePage === 'menu' ? 'active' : '' %>">Menu Manager</a></li>
+            <li><a href="/restaurant/profile" class="<%= activePage === 'profile' ? 'active' : '' %>">Profile</a></li>
+        </ul>
+    </aside>
+    <section class="admin-content">
+        <div id="admin-dashboard-view" class="admin-view active">
+            <h2><%= greeting %></h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>New Orders</h3>
+                    <div class="value"><%= stats.newOrders %></div>
+                </div>
+                <div class="stat-card">
+                    <h3>Delivered Today</h3>
+                    <div class="value"><%= stats.deliveredToday %></div>
+                </div>
+                <div class="stat-card">
+                    <h3>Menu Items</h3>
+                    <div class="value"><%= stats.menuItems %></div>
+                </div>
+            </div>
+            
+            <h2 style="margin-top: 2rem;">Recent Live Orders</h2>
+            <div class="order-list">
+                <% if(liveOrders.length > 0) { %>
+                    <% liveOrders.forEach(order => { %>
+                        <div class="order-card">
+                            <!-- Order details here -->
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p>No new orders at the moment. Great job!</p>
+                <% } %>
+            </div>
+        </div>
+    </section>
+</main>
+
+<%- include('../partials/footer') %>
